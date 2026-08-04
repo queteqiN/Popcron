@@ -9,13 +9,20 @@ export default function Sidebar({ activeTab, setActiveTab, onShowClick, onLogoCl
   const [randomList, setRandomList] = useState([]);
 
   useEffect(() => {
-    const shows = store.getUserShows() || {};
-    const uncompletedTracked = Object.values(shows)
-      .filter(s => s.status !== 'completed')
-      .map(s => s.showData)
-      .filter(Boolean);
-    const shuffled = [...uncompletedTracked].sort(() => 0.5 - Math.random());
-    setRandomList(shuffled.slice(0, 4));
+    const updateLists = () => {
+      const shows = store.getUserShows() || {};
+      const uncompletedTracked = Object.values(shows)
+        .filter(s => s.status === 'plan_to_watch')
+        .map(s => s.showData)
+        .filter(Boolean);
+      const shuffled = [...uncompletedTracked].sort(() => 0.5 - Math.random());
+      setRandomList(shuffled.slice(0, 4));
+      setRefreshKey(k => k + 1);
+    };
+
+    updateLists();
+    window.addEventListener('storage', updateLists);
+    return () => window.removeEventListener('storage', updateLists);
   }, []);
 
   const tabs = [
@@ -49,11 +56,7 @@ export default function Sidebar({ activeTab, setActiveTab, onShowClick, onLogoCl
        
        let nextS = maxS;
        let nextE = maxE + 1;
-       if (nextE > 10) { // mock 10 eps per season
-          nextS++;
-          nextE = 1;
-       }
-       
+       // Dışarıdan aktarılan dizilerde sezon sayısını bilemediğimiz için rastgele sezon artırmıyoruz.
        return {
           id: showId,
           type: 'tv',

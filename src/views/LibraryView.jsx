@@ -53,10 +53,6 @@ export default function LibraryView({ onShowClick }) {
        
        let nextS = maxS;
        let nextE = maxE + 1;
-       if (nextE > 10) { // mock 10 eps per season
-          nextS++;
-          nextE = 1;
-       }
        return {
          ...s,
          nextS,

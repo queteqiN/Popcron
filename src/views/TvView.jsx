@@ -14,15 +14,16 @@ export default function TvView({ onShowClick }) {
   const [upcoming, setUpcoming] = useState([]);
 
   useEffect(() => {
-    const allHistory = store.getWatchHistory().reverse();
-    const userShows = store.getUserShows();
-    
-    // 1. History
-    const tvHistory = [];
-    const seenEpisodes = new Set();
-    for (let h of allHistory) {
-      const showObj = userShows[h.showId];
-      if (showObj && showObj.showData && showObj.showData.type === 'tv') {
+    const updateData = () => {
+      const allHistory = store.getWatchHistory().reverse();
+      const userShows = store.getUserShows();
+      
+      // 1. History
+      const tvHistory = [];
+      const seenEpisodes = new Set();
+      for (let h of allHistory) {
+        const showObj = userShows[h.showId];
+        if (showObj && showObj.showData && showObj.showData.type === 'tv') {
         const uniqueKey = `${h.showId}_s${h.seasonNum}_e${h.epNum}`;
         if (!seenEpisodes.has(uniqueKey)) {
           seenEpisodes.add(uniqueKey);
@@ -83,9 +84,6 @@ export default function TvView({ onShowClick }) {
             nextS++;
             nextE = 1;
             season = s.showData.seasons?.find(sz => sz.season_number === nextS);
-         } else if (!season && nextE > 10) {
-            nextS++;
-            nextE = 1;
          }
 
          const nextEpisode = season?.episodes?.find(ep => ep.ep_num === nextE);
@@ -123,6 +121,11 @@ export default function TvView({ onShowClick }) {
       setUpcoming(data.slice(0, 5));
     });
 
+    };
+    
+    updateData();
+    window.addEventListener('storage', updateData);
+    return () => window.removeEventListener('storage', updateData);
   }, [refreshKey]);
 
   const handleMarkWatched = (e, showId, seasonNum, epNum) => {

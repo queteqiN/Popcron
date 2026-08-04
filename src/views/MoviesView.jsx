@@ -9,9 +9,10 @@ export default function MoviesView({ onShowClick }) {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    const userShows = store.getUserShows();
-    
-    // 1. Get History (Son İzlenen Filmler)
+    const updateData = () => {
+      const userShows = store.getUserShows();
+      
+      // 1. Get History (Son İzlenen Filmler)
     // Film history can be derived from either watch history or just completed shows.
     // Let's use completed shows sorted by lastUpdated.
     const watchedMovies = Object.values(userShows)
@@ -27,6 +28,11 @@ export default function MoviesView({ onShowClick }) {
       .sort((a, b) => new Date(b.addedAt) - new Date(a.addedAt));
       
     setPlanToWatch(planned);
+    };
+
+    updateData();
+    window.addEventListener('storage', updateData);
+    return () => window.removeEventListener('storage', updateData);
   }, [refreshKey]);
 
   const handleMarkWatched = (e, showId) => {

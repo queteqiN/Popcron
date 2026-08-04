@@ -419,7 +419,7 @@ class ApiService {
     const seenIds = new Set();
 
     for (const q of searchQueries) {
-      if (allResults.length >= 16) break;
+      if (allResults.length > 0) break; // Bulunca aramayı durdur (Rate limit koruması)
 
       try {
         const key = this.getApiKey();
@@ -559,6 +559,7 @@ class ApiService {
         return {
           id: item.id,
           title: item.title || item.name || item.original_title || item.original_name || "İsimsiz",
+          original_title: item.original_title || item.original_name || item.title || item.name,
           type: isMovie ? "movie" : "tv",
           rating: ratingVal,
           community_rating_5: communityRating5,

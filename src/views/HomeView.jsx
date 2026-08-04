@@ -63,6 +63,8 @@ export default function HomeView({ onShowClick }) {
 
   useEffect(() => {
     loadData();
+    window.addEventListener('storage', loadData);
+    return () => window.removeEventListener('storage', loadData);
   }, []);
 
   useEffect(() => {

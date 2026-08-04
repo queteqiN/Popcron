@@ -444,6 +444,7 @@ class Store {
 
     let tvMinutes = 0;
     let tvEpisodes = 0;
+    let tvCount = 0; // Completed TV Shows
     let movieMinutes = 0;
     let movieCount = 0;
 
@@ -456,15 +457,7 @@ class Store {
       const show = trackedObj ? trackedObj.showData : null;
       const isMovie = show && show.type === 'movie';
 
-      if (isMovie) {
-        movieCount += 1;
-        movieMinutes += item.duration || 120;
-
-        const genres = show.genres || ["Sinema Filmi"];
-        genres.forEach(g => {
-          movieGenreCounts[g] = (movieGenreCounts[g] || 0) + 1;
-        });
-      } else {
+      if (!isMovie) {
         tvEpisodes += 1;
         tvMinutes += item.duration || 45;
 
@@ -475,9 +468,26 @@ class Store {
       }
     });
 
+    Object.values(shows).forEach(trackedObj => {
+      if (trackedObj.status === 'completed') {
+        if (trackedObj.showData.type === 'movie') {
+          movieCount += 1;
+          movieMinutes += trackedObj.showData.runtime || 120; // Avg 120 mins fallback
+          
+          const genres = trackedObj.showData.genres || ["Sinema Filmi"];
+          genres.forEach(g => {
+            movieGenreCounts[g] = (movieGenreCounts[g] || 0) + 1;
+          });
+        } else if (trackedObj.showData.type === 'tv') {
+          tvCount += 1; // Completed TV show
+        }
+      }
+    });
+
     const totalMinutes = tvMinutes + movieMinutes;
     const totalDays = Math.floor(totalMinutes / (24 * 60));
     const totalHours = Math.floor((totalMinutes % (24 * 60)) / 60);
+    const remainingMinutes = totalMinutes % 60;
 
     const tvDays = Math.floor(tvMinutes / (24 * 60));
     const tvHours = Math.floor((tvMinutes % (24 * 60)) / 60);
@@ -499,9 +509,11 @@ class Store {
     });
 
     return {
+      tvCount,
       totalMinutes,
       totalDays,
       totalHours,
+      remainingMinutes,
       tvMinutes,
       tvEpisodes,
       tvDays,

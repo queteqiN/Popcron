@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Clock, Tv, Film, Trophy, Edit3, X, Check, Activity, Share2, LogOut, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Clock, Tv, Film, Trophy, Edit3, X, Check, Activity, Share2, LogOut, Trash2, Upload, AlertCircle } from 'lucide-react';
 import { store } from '../lib/store';
 import { supabase } from '../lib/supabase';
+import { parseTVTimeExcel } from '../lib/tvtimeParser';
 
 export default function ProfileView() {
   const [stats, setStats] = useState(null);
@@ -13,6 +14,8 @@ export default function ProfileView() {
   const [saveError, setSaveError] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [importState, setImportState] = useState({ active: false, progress: 0, text: '', notFound: [], completeMessage: null });
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     loadStats();
@@ -69,6 +72,36 @@ export default function ProfileView() {
     }
   };
 
+  const handleImportExcel = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    setImportState({ active: true, progress: 0, text: 'Dosya okunuyor...', notFound: [], completeMessage: null });
+    
+    parseTVTimeExcel(
+      file,
+      (text, current, total) => {
+        setImportState(prev => ({ ...prev, text, progress: Math.round((current / total) * 100) }));
+      },
+      (result) => {
+        if (result.success) {
+          setImportState(prev => ({ 
+            ...prev, 
+            active: false, 
+            completeMessage: result.message, 
+            notFound: result.notFound 
+          }));
+          loadStats();
+          store.forceSyncToSupabase();
+        } else {
+          setImportState(prev => ({ ...prev, active: false, completeMessage: 'Hata: ' + result.error }));
+        }
+        // Reset file input
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    );
+  };
+
   if (!stats || !profile) return null;
 
   return (
@@ -110,11 +143,13 @@ export default function ProfileView() {
               <Clock size={20} className="text-blue-400" />
               <span className="text-sm font-bold uppercase tracking-wider">Toplam Süre</span>
             </div>
-            <div className="flex items-baseline gap-1 mt-auto">
+            <div className="flex items-baseline gap-1 mt-auto flex-wrap">
               <span className="text-4xl md:text-5xl font-extrabold text-white">{stats.totalDays}</span>
-              <span className="text-sm text-on-surface-variant font-medium">gün</span>
-              <span className="text-3xl font-extrabold text-white ml-2">{stats.totalHours}</span>
-              <span className="text-sm text-on-surface-variant font-medium">saat</span>
+              <span className="text-sm text-on-surface-variant font-medium mr-2">gün</span>
+              <span className="text-3xl md:text-4xl font-extrabold text-white">{stats.totalHours}</span>
+              <span className="text-sm text-on-surface-variant font-medium mr-2">saat</span>
+              <span className="text-2xl md:text-3xl font-extrabold text-white">{stats.remainingMinutes}</span>
+              <span className="text-sm text-on-surface-variant font-medium">dk</span>
             </div>
           </div>
           
@@ -131,7 +166,7 @@ export default function ProfileView() {
 
           <div className="bg-surface-container-high/40 backdrop-blur-xl rounded-3xl p-6 border border-white/5 flex flex-col hover:bg-surface-container-high transition-all shadow-lg hover:shadow-primary/5 hover:-translate-y-1">
             <div className="flex items-center gap-2 text-on-surface-variant mb-4">
-              <Film size={20} className="text-green-400" />
+              <Film size={20} className="text-green-500" />
               <span className="text-sm font-bold uppercase tracking-wider">İzlenen Film</span>
             </div>
             <div className="flex items-baseline gap-1 mt-auto">
@@ -142,12 +177,12 @@ export default function ProfileView() {
 
           <div className="bg-surface-container-high/40 backdrop-blur-xl rounded-3xl p-6 border border-white/5 flex flex-col hover:bg-surface-container-high transition-all shadow-lg hover:shadow-primary/5 hover:-translate-y-1">
             <div className="flex items-center gap-2 text-on-surface-variant mb-4">
-              <Trophy size={20} className="text-yellow-400" />
-              <span className="text-sm font-bold uppercase tracking-wider">Tamamlanan</span>
+              <Trophy size={20} className="text-yellow-500" />
+              <span className="text-sm font-bold uppercase tracking-wider">Biten Dizi</span>
             </div>
             <div className="flex items-baseline gap-1 mt-auto">
-              <span className="text-4xl md:text-5xl font-extrabold text-white">{stats.completedCount}</span>
-              <span className="text-sm text-on-surface-variant font-medium">yapım</span>
+              <span className="text-4xl md:text-5xl font-extrabold text-white">{stats.tvCount || 0}</span>
+              <span className="text-sm text-on-surface-variant font-medium">dizi</span>
             </div>
           </div>
         </div>
@@ -187,6 +222,31 @@ export default function ProfileView() {
         <h2 className="text-xl font-bold text-on-surface mb-6 flex items-center gap-2">
            Hesap Ayarları
         </h2>
+        
+        {/* Import Section */}
+        <div className="mb-6 p-6 rounded-3xl bg-primary/10 border border-primary/20 shadow-lg">
+           <h3 className="text-lg font-bold text-primary mb-2 flex items-center gap-2">
+             <Upload size={20} /> Geçmişi İçe Aktar (TV Time)
+           </h3>
+           <p className="text-sm text-on-surface-variant mb-4">
+             TV Time'dan aldığın <code>.xlsx</code> (Excel) dosyanı yükleyerek tüm film ve dizi izleme geçmişini Popcron'a aktarabilirsin. 
+             (Daha önce eklediğin veriler silinmez, sadece eksikler tamamlanır.)
+           </p>
+           <input 
+             type="file" 
+             accept=".xlsx, .xls" 
+             className="hidden" 
+             ref={fileInputRef}
+             onChange={handleImportExcel}
+           />
+           <button 
+             onClick={() => fileInputRef.current?.click()}
+             className="px-6 py-3 rounded-xl bg-primary text-white font-bold shadow-glow hover:bg-primary-container transition-all"
+           >
+             Excel Dosyası Seç
+           </button>
+        </div>
+
         <div className="flex flex-col md:flex-row gap-4">
            <button 
              onClick={async () => {
@@ -296,6 +356,59 @@ export default function ProfileView() {
                 {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Importer Modals */}
+      {importState.active && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in">
+          <div className="bg-surface-container max-w-md w-full rounded-3xl border border-primary/30 p-8 shadow-[0_0_50px_rgba(142,68,173,0.3)] text-center">
+            <h2 className="text-2xl font-bold text-white mb-4 flex items-center justify-center gap-2">
+              <Upload className="animate-bounce text-primary" /> İçe Aktarılıyor...
+            </h2>
+            <p className="text-on-surface-variant mb-6">{importState.text}</p>
+            <div className="w-full bg-white/10 h-4 rounded-full overflow-hidden mb-2">
+              <div 
+                className="bg-primary h-full transition-all duration-300"
+                style={{ width: `${importState.progress}%` }}
+              ></div>
+            </div>
+            <p className="text-xs font-bold text-primary">{importState.progress}% Tamamlandı</p>
+            <p className="text-xs text-on-surface-variant/50 mt-4">Lütfen sekmeyi kapatma veya sayfayı yenileme. TMDB sınırlarına takılmamak için işlem yavaş ilerleyebilir.</p>
+          </div>
+        </div>
+      )}
+
+      {importState.completeMessage && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-surface-container max-w-lg w-full rounded-3xl border border-white/10 p-8 shadow-2xl relative">
+            <button onClick={() => setImportState(prev => ({...prev, completeMessage: null, notFound: []}))} className="absolute top-4 right-4 text-on-surface-variant hover:text-white p-2">
+              <X size={20} />
+            </button>
+            <h2 className="text-2xl font-bold text-white mb-4">İçe Aktarma Tamamlandı! 🎉</h2>
+            <p className="text-lg text-primary font-bold mb-6">{importState.completeMessage}</p>
+            
+            {importState.notFound.length > 0 && (
+              <div className="mt-4 text-left">
+                <h4 className="font-bold text-on-surface-variant flex items-center gap-2 mb-2">
+                  <AlertCircle size={16} className="text-secondary" /> TMDB'de Bulunamayanlar ({importState.notFound.length}):
+                </h4>
+                <div className="bg-background/50 border border-white/5 rounded-xl p-4 max-h-40 overflow-y-auto custom-scrollbar text-sm text-on-surface-variant font-mono">
+                  {importState.notFound.map((item, idx) => (
+                    <div key={idx} className="mb-1 whitespace-nowrap overflow-hidden text-ellipsis">{item}</div>
+                  ))}
+                </div>
+                <p className="text-xs text-on-surface-variant mt-2 italic">Not: İsim farklılıklarından dolayı bulunamamış olabilir. Bunları manuel aratıp eklemen gerekebilir.</p>
+              </div>
+            )}
+            
+            <button 
+              onClick={() => setImportState(prev => ({...prev, completeMessage: null, notFound: []}))}
+              className="w-full mt-6 bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl transition-all"
+            >
+              Tamam
+            </button>
           </div>
         </div>
       )}

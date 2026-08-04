@@ -43,8 +43,7 @@ function App() {
     initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      if (event === 'SIGNED_IN') {
-         if (mounted) setIsStoreLoaded(false);
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
          await store.loadFromSupabase();
       } else if (event === 'SIGNED_OUT') {
          if (mounted) setIsStoreLoaded(false);
