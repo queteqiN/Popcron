@@ -1,16 +1,18 @@
-# React + Vite
+# Popcron
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Popcron** is a modern, open-source movie and TV show tracking web application built with React, Vite, and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Features
+- **Watchlist & Progress Tracking:** Easily track which episode and season you are currently on, and see how much of a series or movie you have remaining.
+- **Responsive & Clean UI:** Fast, reactive user interface optimized for both desktop and mobile devices.
+- **Watch Time Statistics:** Detailed breakdowns of your viewing habits, completed series, and total watch time.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
+- **Frontend:** React, Vite, Tailwind CSS
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Getting Started
+```bash
+git clone https://github.com/queteqiN/Popcron.git
+cd Popcron
+npm install
+npm run dev
